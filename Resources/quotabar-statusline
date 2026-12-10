@@ -1,0 +1,23 @@
+#!/bin/sh
+# QuotaBar — status line Claude Code.
+# 1. Enregistre le JSON reçu (s'il contient rate_limits) pour l'app QuotaBar.
+# 2. Pour l'affichage du terminal, rappelle la status line d'origine de l'utilisateur,
+#    sauvegardée dans display-command au moment du branchement.
+# Sort toujours en 0 et ne fait aucun appel réseau.
+
+dir="${QUOTABAR_DIR:-$HOME/Library/Application Support/QuotaBar}"
+
+mkdir -p "$dir" 2>/dev/null
+input=$(mktemp "$dir/.stdin.XXXXXX" 2>/dev/null) || input=$(mktemp 2>/dev/null) || exit 0
+trap 'rm -f "$input"' EXIT
+cat > "$input"
+
+if grep -q '"rate_limits"' "$input" 2>/dev/null; then
+    tmp=$(mktemp "$dir/.claude.json.XXXXXX" 2>/dev/null) &&
+        cp "$input" "$tmp" && mv -f "$tmp" "$dir/claude.json"
+fi
+
+if [ -s "$dir/display-command" ]; then
+    sh -c "$(cat "$dir/display-command")" < "$input" 2>/dev/null
+fi
+exit 0
