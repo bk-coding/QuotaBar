@@ -26,7 +26,7 @@ While you code, a glance at the menu bar is all it takes to know where you stand
 Notes:
 
 - Claude usage made outside Claude Code (claude.ai, desktop app) shows up at the next Claude Code response.
-- With several Claude Code sessions open, an idle session may report older numbers; QuotaBar keeps the most recent window and never lowers usage within the same window.
+- With several Claude Code sessions open, an idle session may report older numbers. QuotaBar dates each capture by the session's last response (its `transcript_path`), keeps the most recent window and never lowers usage within the same window.
 - Sessions driven remotely from the Claude mobile app (Remote Control) update the numbers too.
 
 ## Requirements
@@ -41,10 +41,9 @@ Notes:
 ### Download
 
 1. Download `QuotaBar-<version>.zip` from the [latest release](https://github.com/bk-coding/QuotaBar/releases/latest) and unzip it.
-2. Move `QuotaBar.app` to `~/Applications` (or `/Applications`).
-3. The app is ad-hoc signed, not notarized by Apple, so macOS blocks the first launch. Either:
-   - open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**; or
-   - run `xattr -dr com.apple.quarantine ~/Applications/QuotaBar.app` and open it normally.
+2. Move `QuotaBar.app` to `/Applications` (or `~/Applications`) and open it.
+
+Releases are signed with a Developer ID and notarized by Apple: macOS opens them without warnings.
 
 ### Build from source
 
@@ -54,6 +53,8 @@ cd QuotaBar
 ./scripts/build-app.sh            # universal build, ad-hoc signed, installed to ~/Applications/QuotaBar.app
 open ~/Applications/QuotaBar.app
 ```
+
+Source builds are ad-hoc signed. To sign and notarize with your own Developer ID, see the header of `scripts/build-app.sh`.
 
 ### First run
 
