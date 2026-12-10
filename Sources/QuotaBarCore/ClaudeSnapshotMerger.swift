@@ -16,10 +16,20 @@ public enum ClaudeSnapshotMerger {
 
         let five = pick(current.fiveHour, incoming.fiveHour)
         let week = pick(current.weekly, incoming.weekly)
+        // Une capture qui apporte ou confirme des chiffres avance l'heure de mise à jour, jusqu'à
+        // l'heure où sa session les a obtenus (jamais en arrière).
         let refreshed = five.fromIncoming || week.fromIncoming
+        let updatedAt = refreshed ? latest(current.updatedAt, incoming.updatedAt) : current.updatedAt
         return ProviderQuota(fiveHour: five.window, weekly: week.window,
-                             updatedAt: refreshed ? incoming.updatedAt : current.updatedAt,
+                             updatedAt: updatedAt,
                              plan: incoming.plan ?? current.plan)
+    }
+
+    private static func latest(_ a: Date?, _ b: Date?) -> Date? {
+        switch (a, b) {
+        case let (a?, b?): max(a, b)
+        default: a ?? b
+        }
     }
 
     private static func pick(_ current: QuotaWindow?, _ incoming: QuotaWindow?) -> (window: QuotaWindow?, fromIncoming: Bool) {
@@ -28,7 +38,9 @@ public enum ClaudeSnapshotMerger {
         if let c = current.resetsAt, let i = incoming.resetsAt {
             if i > c { return (incoming, true) }
             if i < c { return (current, false) }
-            return incoming.usedPercent > current.usedPercent ? (incoming, true) : (current, false)
+            if incoming.usedPercent > current.usedPercent { return (incoming, true) }
+            // Même valeur : la capture confirme le chiffre.
+            return (current, incoming.usedPercent == current.usedPercent)
         }
         return (incoming, true)
     }

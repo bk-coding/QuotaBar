@@ -37,7 +37,11 @@ final class ClaudeSource {
         }
         guard modified != lastModification else { return }
         lastModification = modified
-        let incoming = ClaudeSnapshotParser.parse(data, capturedAt: modified)
+        let transcriptModified = ClaudeSnapshotParser.transcriptPath(data).flatMap {
+            (try? FileManager.default.attributesOfItem(atPath: $0))?[.modificationDate] as? Date
+        }
+        let observed = ClaudeSnapshotParser.observedAt(captureModified: modified, transcriptModified: transcriptModified)
+        let incoming = ClaudeSnapshotParser.parse(data, capturedAt: observed)
         store.claude = ClaudeSnapshotMerger.merge(current: store.claude, incoming: incoming)
     }
 }

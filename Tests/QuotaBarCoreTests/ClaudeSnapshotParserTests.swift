@@ -50,3 +50,18 @@ struct ClaudeSnapshotParserEdgeTests {
         #expect(q.weekly?.usedPercent == 1)
     }
 }
+
+struct ClaudeObservationTimeTests {
+    @Test func readsTranscriptPath() {
+        let json = #"{"transcript_path":"/x/projects/p/abc.jsonl","rate_limits":{}}"#
+        #expect(ClaudeSnapshotParser.transcriptPath(Data(json.utf8)) == "/x/projects/p/abc.jsonl")
+        #expect(ClaudeSnapshotParser.transcriptPath(Data(#"{"rate_limits":{}}"#.utf8)) == nil)
+    }
+
+    @Test func observedAtUsesTranscriptButNeverLaterThanCapture() {
+        let capture = Date(timeIntervalSince1970: 2000)
+        #expect(ClaudeSnapshotParser.observedAt(captureModified: capture, transcriptModified: Date(timeIntervalSince1970: 1200)) == Date(timeIntervalSince1970: 1200))
+        #expect(ClaudeSnapshotParser.observedAt(captureModified: capture, transcriptModified: Date(timeIntervalSince1970: 2500)) == capture)
+        #expect(ClaudeSnapshotParser.observedAt(captureModified: capture, transcriptModified: nil) == capture)
+    }
+}

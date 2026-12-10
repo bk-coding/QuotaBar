@@ -13,10 +13,24 @@ struct ClaudeSnapshotMergerTests {
                       weekly: week.map { QuotaWindow(usedPercent: $0, resetsAt: r2) }, updatedAt: at)
     }
 
+    let tOld = Date(timeIntervalSince1970: 500)
+
     @Test func staleSessionCannotLowerSameWindow() {
-        // Session active à 76 %, puis une session inactive réécrit 40 % pour la même fenêtre
-        let merged = ClaudeSnapshotMerger.merge(current: q(76, r1, at: t0), incoming: q(40, r1, at: t1))
+        // Session active à 76 %, puis une session inactive (dernière réponse plus ancienne) réécrit 40 %
+        let merged = ClaudeSnapshotMerger.merge(current: q(76, r1, at: t0), incoming: q(40, r1, at: tOld))
         #expect(merged.fiveHour?.usedPercent == 76)
+        #expect(merged.updatedAt == t0)
+    }
+
+    @Test func sameValueFromActiveSessionRefreshesTime() {
+        // Utilisation stable à 80 % : une nouvelle réponse confirme le chiffre, l'heure doit avancer
+        let merged = ClaudeSnapshotMerger.merge(current: q(80, r1, week: 19, at: t0), incoming: q(80, r1, week: 19, at: t1))
+        #expect(merged.fiveHour?.usedPercent == 80)
+        #expect(merged.updatedAt == t1)
+    }
+
+    @Test func sameValueFromIdleSessionKeepsTime() {
+        let merged = ClaudeSnapshotMerger.merge(current: q(80, r1, week: 19, at: t0), incoming: q(80, r1, week: 19, at: tOld))
         #expect(merged.updatedAt == t0)
     }
 
