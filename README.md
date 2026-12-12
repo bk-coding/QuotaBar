@@ -7,7 +7,7 @@ Your **Claude Code** and **Codex** subscription quotas, always visible in the ma
 ```
 
 `✳` Claude Code, `◎` Codex. For each: the 5-hour window, then the weekly window, in percent used.
-Orange from 80 %, red from 95 %, grey when the data is more than 30 minutes old, `—` when unavailable.
+Orange from 80 %, red from 95 %, grey when the data is more than 30 minutes old, `—` when unavailable. After your Mac wakes from sleep, the Claude figures stay grey until the next Claude Code request refreshes them; the tooltip and the menu say so.
 Click for details: time until each reset, and how fresh the data is.
 
 > The interface is in French (« reset dans 1 h 12 », « mis à jour il y a 2 min »).
