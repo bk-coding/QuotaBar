@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
 
         store.onChange = { [weak self] in self?.updateTitle() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
         claude.start()
         codex.start()
         checkStatusLine()
@@ -60,8 +62,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              loginEnabled: SMAppService.mainApp.status == .enabled)
     }
 
+    @objc private func didWake(_ notification: Notification) {
+        store.lastWake = Date()
+    }
+
     private func updateTitle() {
-        statusItem?.button?.attributedTitle = MenuBuilder.title(claude: store.claude, codex: store.codex, now: Date())
+        let awaiting = store.claudeAwaiting
+        statusItem?.button?.attributedTitle = MenuBuilder.title(claude: store.claude, codex: store.codex, now: Date(),
+                                                                claudeAwaiting: awaiting)
+        statusItem?.button?.toolTip = awaiting
+            ? "Claude : " + QuotaDisplay.awaitingTitle.dropFirst(2) + ". " + QuotaDisplay.awaitingHint
+            : nil
     }
 
     private func checkStatusLine() {

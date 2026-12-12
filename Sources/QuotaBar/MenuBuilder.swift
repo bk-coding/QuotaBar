@@ -12,10 +12,11 @@ enum MenuBuilder {
         }
     }
 
-    static func title(claude: ProviderQuota, codex: ProviderQuota, now: Date) -> NSAttributedString {
+    static func title(claude: ProviderQuota, codex: ProviderQuota, now: Date, claudeAwaiting: Bool) -> NSAttributedString {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 0, weight: .medium)
         let result = NSMutableAttributedString()
-        for segment in QuotaDisplay.menuBarSegments(claude: claude, codex: codex, now: now) {
+        for segment in QuotaDisplay.menuBarSegments(claude: claude, codex: codex, now: now,
+                                                                claudeAwaiting: claudeAwaiting) {
             result.append(NSAttributedString(string: segment.text, attributes: [
                 .font: font, .foregroundColor: color(for: segment.level),
             ]))
@@ -27,7 +28,7 @@ enum MenuBuilder {
                          loginEnabled: Bool) {
         menu.removeAllItems()
         menu.autoenablesItems = false
-        section(menu, name: "Claude Code", quota: store.claude, now: now)
+        section(menu, name: "Claude Code", quota: store.claude, now: now, awaiting: store.claudeAwaiting)
         menu.addItem(.separator())
         let codexName = store.codex.plan.map { "Codex (\($0))" } ?? "Codex"
         section(menu, name: codexName, quota: store.codex, now: now)
@@ -55,15 +56,21 @@ enum MenuBuilder {
         menu.addItem(quit)
     }
 
-    private static func section(_ menu: NSMenu, name: String, quota: ProviderQuota, now: Date) {
+    private static func section(_ menu: NSMenu, name: String, quota: ProviderQuota, now: Date,
+                                awaiting: Bool = false) {
         let header = NSMenuItem(title: name, action: nil, keyEquivalent: "")
         header.attributedTitle = NSAttributedString(string: name, attributes: [
             .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize),
         ])
         menu.addItem(header)
         for (label, window) in [("5 h", quota.fiveHour), ("Semaine", quota.weekly)] {
-            let display = QuotaDisplay.window(window, updatedAt: quota.updatedAt, now: now)
+            var display = QuotaDisplay.window(window, updatedAt: quota.updatedAt, now: now)
+            if awaiting { display.level = .stale }
             menu.addItem(line(label: label, display: display))
+        }
+        if awaiting {
+            menu.addItem(info(QuotaDisplay.awaitingTitle, color: .systemOrange))
+            menu.addItem(info(QuotaDisplay.awaitingHint, color: .labelColor))
         }
         menu.addItem(info(QuotaDisplay.updatedText(quota.updatedAt, now: now)))
         if let error = quota.error {
@@ -89,11 +96,11 @@ enum MenuBuilder {
         return item
     }
 
-    private static func info(_ string: String) -> NSMenuItem {
+    private static func info(_ string: String, color: NSColor = .secondaryLabelColor) -> NSMenuItem {
         let item = NSMenuItem(title: string, action: nil, keyEquivalent: "")
         item.attributedTitle = NSAttributedString(string: "  " + string, attributes: [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: color,
         ])
         return item
     }

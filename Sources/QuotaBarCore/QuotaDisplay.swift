@@ -43,15 +43,26 @@ public enum QuotaDisplay {
         return WindowDisplay(percentText: String(rounded), level: level, resetText: resetText)
     }
 
-    public static func menuBarSegments(claude: ProviderQuota, codex: ProviderQuota, now: Date) -> [(text: String, level: QuotaLevel)] {
+    public static let awaitingTitle = "⏸ Chiffres d’avant la mise en veille"
+    public static let awaitingHint = "Envoyez un message dans Claude Code pour les actualiser."
+
+    /// Vrai tant qu'aucune requête Claude Code n'a rafraîchi les chiffres depuis le dernier réveil du Mac.
+    public static func isAwaitingRequest(updatedAt: Date?, lastWake: Date?) -> Bool {
+        guard let lastWake else { return false }
+        guard let updatedAt else { return true }
+        return updatedAt < lastWake
+    }
+
+    public static func menuBarSegments(claude: ProviderQuota, codex: ProviderQuota, now: Date,
+                                       claudeAwaiting: Bool = false) -> [(text: String, level: QuotaLevel)] {
         var segments: [(text: String, level: QuotaLevel)] = []
-        for (symbol, quota) in [("✳ ", claude), ("  ◎ ", codex)] {
+        for (symbol, quota, greyed) in [("✳ ", claude, claudeAwaiting), ("  ◎ ", codex, false)] {
             let five = window(quota.fiveHour, updatedAt: quota.updatedAt, now: now)
             let week = window(quota.weekly, updatedAt: quota.updatedAt, now: now)
-            segments.append((symbol, .normal))
-            segments.append((five.percentText, five.level))
-            segments.append(("·", .normal))
-            segments.append((week.percentText, week.level))
+            segments.append((symbol, greyed ? .stale : .normal))
+            segments.append((five.percentText, greyed ? .stale : five.level))
+            segments.append(("·", greyed ? .stale : .normal))
+            segments.append((week.percentText, greyed ? .stale : week.level))
         }
         return segments
     }
