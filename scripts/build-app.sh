@@ -50,8 +50,10 @@ if [ -n "$profile" ]; then
 fi
 
 [ "$install" -eq 1 ] || exit 0
-pkill -x QuotaBar 2>/dev/null && sleep 1 || true
+was_running=0
+pkill -x QuotaBar 2>/dev/null && was_running=1 && sleep 1 || true
 mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/QuotaBar.app"
 cp -R "$app" "$HOME/Applications/QuotaBar.app"
 echo "Installé : $HOME/Applications/QuotaBar.app"
+[ "$was_running" -eq 0 ] || open "$HOME/Applications/QuotaBar.app"
